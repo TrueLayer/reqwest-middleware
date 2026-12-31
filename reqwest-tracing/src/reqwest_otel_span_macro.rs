@@ -124,7 +124,7 @@ macro_rules! reqwest_otel_span {
             let host = url.host_str().unwrap_or("");
             let host_port = url.port_or_known_default().unwrap_or(0) as i64;
             let otel_name = $name.to_string();
-            let header_default = &::http::HeaderValue::from_static("");
+            let header_default = &$crate::reqwest_otel_span_macro::private::http::HeaderValue::from_static("");
             let user_agent = format!("{:?}", $request.headers().get("user-agent").unwrap_or(header_default)).replace('"', "");
 
             // The match here is necessary, because tracing expects the level to be static.
@@ -151,6 +151,8 @@ macro_rules! reqwest_otel_span {
 
 #[doc(hidden)]
 pub mod private {
+    #[doc(hidden)]
+    pub use http;
     #[doc(hidden)]
     pub use tracing::{span, Level};
 
