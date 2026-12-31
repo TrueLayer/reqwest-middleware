@@ -188,9 +188,9 @@ pub fn default_on_request_failure(error: &Error) -> Option<Retryable> {
 #[cfg(not(target_arch = "wasm32"))]
 fn classify_io_error(error: &std::io::Error) -> Retryable {
     match error.kind() {
-        std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted => {
-            Retryable::Transient
-        }
+        std::io::ErrorKind::ConnectionReset
+        | std::io::ErrorKind::ConnectionAborted
+        | std::io::ErrorKind::InvalidData => Retryable::Transient,
         _ => Retryable::Fatal,
     }
 }
@@ -210,4 +210,25 @@ fn get_source_error_type<T: std::error::Error + 'static>(
         source = err.source();
     }
     None
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::classify_io_error;
+    use crate::retryable::Retryable;
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn invalid_data_is_transient() {
+        let error = Error::new(ErrorKind::InvalidData, "received fatal alert: BadRecordMac");
+
+        assert!(matches!(classify_io_error(&error), Retryable::Transient));
+    }
+
+    #[test]
+    fn unrelated_io_errors_remain_fatal() {
+        let error = Error::new(ErrorKind::PermissionDenied, "permission denied");
+
+        assert!(matches!(classify_io_error(&error), Retryable::Fatal));
+    }
 }
